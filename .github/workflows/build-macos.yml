@@ -1,0 +1,35 @@
+name: Build release (macOS)
+
+on: [push]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '23'
+          cache: 'maven'
+      - name: Setup jextract
+        run: |
+          wget https://download.java.net/java/early_access/jextract/22/6/openjdk-22-jextract+6-47_macos-aarch64_bin.tar.gz
+          tar -xzvf openjdk-22-jextract+6-47_macos-aarch64_bin.tar.gz
+          echo "PATH=$(pwd)/jextract-22/bin:${PATH}" >> $GITHUB_ENV
+      - name: Build
+        run: |
+          python3 build.py --clean --release
+      - name: Prepare release
+        run: |
+          python3 -m venv venv
+          . ./venv/bin/activate
+          pip3 install requests
+          bash release.sh
+      - name: Archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: build/release
